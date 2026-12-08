@@ -1,7 +1,10 @@
+# Spindle: everything ships as images, so updating is just pulling newer ones.
+# Settings and secrets live in .env (copy .env.example).
+name: spindle
+
 services:
   spindle:
     image: ghcr.io/knottycord/spindle:latest
-    build: .
     container_name: spindle
     restart: unless-stopped
     environment:
@@ -11,6 +14,9 @@ services:
       MONGODB_NAME: spindle
       GENIUS_TOKEN: ${GENIUS_TOKEN:-}
       MUSIXMATCH_TOKEN: ${MUSIXMATCH_TOKEN:-}
+    # To change bot settings, copy settings.json next to this file and uncomment:
+    # volumes:
+    #   - ./settings.json:/app/settings.json:ro
     depends_on:
       lavalink:
         condition: service_healthy
@@ -18,23 +24,19 @@ services:
         condition: service_started
 
   lavalink:
-    image: ghcr.io/lavalink-devs/lavalink:4.2.2-alpine
+    # Lavalink + the newest youtube-source plugin + lavalink/application.yml, rebuilt daily by CI.
+    image: ghcr.io/knottycord/spindle-lavalink:latest
     container_name: lavalink
     restart: unless-stopped
     environment:
       _JAVA_OPTIONS: -Xmx1G
       YT_CIPHER_TOKEN: ${YT_CIPHER_TOKEN:?set YT_CIPHER_TOKEN}
-      # Bumped daily by .github/workflows/youtube-snapshot.yml (latest youtube-source snapshot).
-      LAVALINK_PLUGINS_0_DEPENDENCY: dev.lavalink.youtube:youtube-plugin:7e11ffa8e378047f92cf6f61306be769d3bddb80
-      LAVALINK_PLUGINS_0_SNAPSHOT: "true"
-    volumes:
-      - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null --header 'Authorization: youshallnotpass' http://localhost:2333/version || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 90s # first boot downloads the plugin
+      start_period: 60s
     depends_on:
       - yt-cipher
 
@@ -52,6 +54,29 @@ services:
     restart: unless-stopped
     volumes:
       - mongo-data:/data/db
+
+  # Automatic updates: every 6 hours, pull newer images and restart what changed.
+  # Turned on by COMPOSE_PROFILES=autoupdate in .env. Leave it off if a tool like Komodo
+  # or Portainer already redeploys this stack. It needs the Docker socket, which gives
+  # it full control of Docker on this machine.
+  updater:
+    image: docker:cli
+    container_name: spindle-updater
+    profiles: [autoupdate]
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/spindle:ro
+    working_dir: /spindle
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while sleep 21600; do
+          docker compose pull --quiet --ignore-pull-failures spindle lavalink yt-cipher mongo
+          docker compose up -d spindle lavalink yt-cipher mongo
+          docker image prune -f > /dev/null
+        done
 
 volumes:
   mongo-data:

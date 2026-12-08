@@ -85,7 +85,7 @@ class Node:
         self._identifier: str = identifier
         self._heartbeat: int = heartbeat
         self._secure: bool = secure
-        self._logger: logging.Logger = logger or logging.getLogger("vocard")
+        self._logger: logging.Logger = logger or logging.getLogger("spindle")
         self._stats: Optional[NodeStats] = None
         self._reconnect_strategy: ReconnectStrategy = reconnect_strategy
         self._timeouts: NodeTimeouts = NodeTimeouts.from_value(timeouts)
@@ -540,7 +540,7 @@ class NodePool:
         if identifier in cls._nodes:
             raise NodeCreationError(f"A node with identifier '{identifier}' already exists.")
 
-        logger = logger or logging.getLogger("vocard")
+        logger = logger or logging.getLogger("spindle")
         strategy = ReconnectStrategy.from_value(reconnect_strategy)
         max_retries = strategy.max_startup_retries
         backoff = ExponentialBackoff(base=7) if max_retries != 1 else None
