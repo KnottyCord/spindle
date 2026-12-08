@@ -31,7 +31,7 @@ from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorCollection
 
 from .config import Config
 
-logger: logging.Logger = logging.getLogger("vocard.db")
+logger: logging.Logger = logging.getLogger("spindle.db")
 
 # Type definitions for better code clarity
 class PlaylistPerms(TypedDict):

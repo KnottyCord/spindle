@@ -30,7 +30,7 @@ from typing import Optional, Union, List, Dict, Any
 from .config import Config
 from .mongodb import MongoDBHandler
 
-logger = logging.getLogger("vocard.language")
+logger = logging.getLogger("spindle.language")
 
 class LangHandler:
     """

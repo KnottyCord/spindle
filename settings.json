@@ -26,6 +26,7 @@
         }
     },
     "prefix": "?",
+    "health_alerts": true,
     "activity": [
         {
             "type": "listening",
@@ -40,7 +41,7 @@
         },
         "level": {
             "discord": "INFO",
-            "vocard": "INFO",
+            "spindle": "INFO",
             "ipc_client": "INFO"
         },
         "max_history": 30
