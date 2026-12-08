@@ -192,6 +192,27 @@ Then open `docker-compose.yml` with `nano` and remove the `#` in front of these 
 ```
 Save, then apply with `docker compose up -d`.
 
+### Playing in two voice channels at once (helper bots)
+A Discord bot can only be in one voice channel per server. If your server wants music in two channels at the same time,
+give Spindle a helper: a second bot account that only joins voice. You still use the main bot's commands. When the main bot
+is already playing in another channel, a free helper joins your channel instead.
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), click **New Application** and name it, for example *Spindle 2*.
+2. Click **Bot**, then **Reset Token**, and copy the token into your note. (A helper doesn't need Message Content Intent.)
+3. Click **General Information** and copy this application's **Application ID**.
+4. Invite the helper to your server with this link, replacing `HELPER_APP_ID` with the ID from step 3:
+   ```
+   https://discord.com/oauth2/authorize?client_id=HELPER_APP_ID&scope=bot&permissions=281474979857408
+   ```
+5. Open `.env` with `nano .env` and add the token:
+   ```
+   HELPER_TOKENS=the helper's token
+   ```
+   For more helpers, put a comma between the tokens, with no spaces.
+6. Apply with `docker compose up -d`. In `docker compose logs spindle` you'll see a `Logging As` line for each bot.
+
+People in the helper's channel can use the same commands as usual (`/skip`, `/queue`, ...); Spindle sends them to the bot in their channel.
+
 ### Removing Spindle
 ```sh
 cd ~/spindle && docker compose down -v && cd .. && rm -r spindle

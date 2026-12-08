@@ -62,6 +62,31 @@ from .utils import format_ms, dispatch_message
 if TYPE_CHECKING:
     from .ipc import IPCClient
 
+# Every bot account this process runs: the main bot first, then helpers (HELPER_TOKENS).
+# Discord allows one voice connection per bot per server, so helpers let Spindle play in
+# several voice channels of one server. Only the main bot has commands; helpers just play.
+BOTS: List[Client] = []
+
+def _guilds(guild_id: int) -> List[Tuple[Client, Guild]]:
+    """This server as each bot sees it, main bot first. Helpers not invited to it are skipped."""
+    return [(bot, g) for bot in BOTS if (g := bot.get_guild(guild_id))]
+
+def get_player(ctx: Union[commands.Context, Interaction]) -> Optional[Player]:
+    """The player for whoever ran the command, on whichever bot account serves them.
+
+    The player in their voice channel if there is one. Otherwise None if a bot is free,
+    so the caller connects a new one there; else the main bot's player as before."""
+    user = ctx.author if isinstance(ctx, commands.Context) else ctx.user
+    guilds = _guilds(ctx.guild.id)
+    players = [g.voice_client for _, g in guilds if g.voice_client]
+    voice = user.voice.channel if user.voice else None
+    if voice:
+        if player := next((p for p in players if p.channel and p.channel.id == voice.id), None):
+            return player
+        if len(players) < len(guilds):
+            return None
+    return players[0] if players else None
+
 async def connect_channel(ctx: Union[commands.Context, Interaction], channel: VoiceChannel = None):
     texts = await LangHandler.get_lang(ctx.guild.id, "voice.connection.noChannel", "voice.connection.noPermission")
     try:
@@ -69,7 +94,14 @@ async def connect_channel(ctx: Union[commands.Context, Interaction], channel: Vo
     except:
         raise VoicelinkException(texts[0])
 
-    bot_perms = channel.permissions_for(ctx.guild.me)
+    # Join with the first bot account that is free in this server (the main bot if none is).
+    guilds = _guilds(channel.guild.id)
+    if any(g.voice_client and g.voice_client.channel and g.voice_client.channel.id == channel.id for _, g in guilds):
+        raise errors.ClientException("Already connected to this voice channel.")
+    bot, guild = next(((b, g) for b, g in guilds if not g.voice_client), guilds[0])
+    channel = guild.get_channel(channel.id)
+
+    bot_perms = channel.permissions_for(guild.me)
     if not bot_perms.connect or not bot_perms.speak:
         raise VoicelinkException(texts[1])
 
@@ -79,11 +111,7 @@ async def connect_channel(ctx: Union[commands.Context, Interaction], channel: Vo
         raise VoicelinkException(texts[1])
 
     settings = await MongoDBHandler.get_settings(channel.guild.id)
-    player: Player = await channel.connect(
-        cls=Player(
-            ctx.bot if isinstance(ctx, commands.Context) else ctx.client,
-            channel, ctx, settings
-        ))
+    player: Player = await channel.connect(cls=Player(bot, channel, ctx, settings))
 
     if player.volume != 100:
         await player.set_volume(player.volume)
@@ -132,7 +160,7 @@ class Player(VoiceProtocol):
             self.settings.get("duplicate_track", True), self.get_msg
         )
 
-        self._node = NodePool.get_node()
+        self._node = NodePool.get_node(bot=client)
         self._current: Optional[Track] = None
         self._filters: Filters = Filters()
         self._paused: bool = False
@@ -466,7 +494,8 @@ class Player(VoiceProtocol):
         try:            
             embed, view = self.build_embed(self.current), InteractiveController(self)
             if not self.controller:
-                if request_channel_data := self.settings.get("music_request_channel"):
+                # Helpers can't edit the main bot's request-channel message, so they post their own.
+                if not getattr(self.bot, "is_helper", False) and (request_channel_data := self.settings.get("music_request_channel")):
                     if channel := self.bot.get_channel(request_channel_data.get("text_channel_id")):
                         try:
                             self.controller = await channel.fetch_message(request_channel_data.get("controller_msg_id"))
@@ -879,7 +908,7 @@ class Player(VoiceProtocol):
     async def change_node(self, identifier: str = None) -> None:
         """Changes the audio processing node for the guild.."""
         try:
-            node = NodePool.get_node(identifier=identifier)
+            node = NodePool.get_node(identifier=identifier, bot=self._bot)
         except:
             return await self.teardown()
 

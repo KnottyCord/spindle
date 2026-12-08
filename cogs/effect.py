@@ -35,7 +35,7 @@ from voicelink.utils import send_localized_message
 
 
 async def check_access(ctx: commands.Context):
-    player: voicelink.Player = ctx.guild.voice_client
+    player: voicelink.Player = voicelink.get_player(ctx)
     if not player:
         text = await LangHandler.get_lang(ctx.guild.id, "player.errors.noPlayer")
         raise voicelink.exceptions.VoicelinkException(text)
@@ -53,7 +53,7 @@ class Effect(commands.Cog):
         self.description = "This category is only available to DJ on this server. (You can setdj on your server by /settings setdj <DJ ROLE>)"
 
     async def effect_autocomplete(self, interaction: discord.Interaction, current: str) -> list:
-        player: voicelink.Player = interaction.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(interaction)
         if not player:
             return []
         if current:

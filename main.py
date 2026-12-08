@@ -21,6 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
+import asyncio
 import discord
 import sys
 import os
@@ -31,7 +32,7 @@ import function as func
 
 from discord.ext import commands
 from logging.handlers import TimedRotatingFileHandler
-from voicelink import Config, LangHandler, MongoDBHandler, IPCClient, VoicelinkException
+from voicelink import Config, LangHandler, MongoDBHandler, IPCClient, VoicelinkException, BOTS
 from voicelink.utils import dispatch_message
 
 class Translator(discord.app_commands.Translator):
@@ -65,14 +66,17 @@ class Translator(discord.app_commands.Translator):
         return None
 
 class Spindle(commands.Bot):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, is_helper: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
 
+        # A helper is an extra bot account that only joins voice channels (see HELPER_TOKENS).
+        # The main bot handles every command and hands players to helpers.
+        self.is_helper = is_helper
         self.ipc_client: IPCClient
 
     async def on_message(self, message: discord.Message, /) -> None:
-        # Ignore messages from bots or DMs
-        if message.author.bot or not message.guild:
+        # Ignore messages from bots or DMs, and let only the main bot answer
+        if self.is_helper or message.author.bot or not message.guild:
             return False
 
         # Check if the bot is directly mentioned
@@ -106,6 +110,12 @@ class Spindle(commands.Bot):
         await self.process_commands(message)
 
     async def setup_hook(self) -> None:
+        if self.is_helper:
+            # Needs its own Lavalink session and the track events that play the next song
+            self.ipc_client = IPCClient(self, host="", port=0, password="")  # never connects
+            await self.load_extension("cogs.listeners")
+            return
+
         # Connecting to MongoDB
         await MongoDBHandler.init(bot_config.mongodb_url, bot_config.mongodb_name)
 
@@ -147,8 +157,9 @@ class Spindle(commands.Bot):
         func.logger.info(f"Python Version: {sys.version}")
         func.logger.info("------------------")
 
-        bot_config.client_id = self.user.id
-        LangHandler._local_langs.clear()
+        if not self.is_helper:
+            bot_config.client_id = self.user.id
+            LangHandler._local_langs.clear()
 
     async def on_command_error(self, ctx: commands.Context, exception, /) -> None:
         error = getattr(exception, 'original', exception)
@@ -237,5 +248,32 @@ bot = Spindle(
     intents=intents
 )
 
+# Extra bot accounts so Spindle can play in several voice channels of one server at once.
+# Comma-separated tokens in .env; keep them out of settings.json and git.
+HELPER_TOKENS = [t.strip() for t in os.getenv("HELPER_TOKENS", "").split(",") if t.strip()]
+
+async def start_helper(helper: Spindle, token: str) -> None:
+    try:
+        await helper.start(token)
+    except Exception as e:  # a bad helper token must not take the main bot down
+        func.logger.error(f"A helper bot stopped, Spindle keeps running without it: {e!r}")
+
+async def run() -> None:
+    discord.utils.setup_logging(root=True)
+    helpers = [
+        Spindle(is_helper=True, command_prefix=commands.when_mentioned, help_command=None,
+                chunk_guilds_at_startup=False, intents=discord.Intents.default())
+        for _ in HELPER_TOKENS
+    ]
+    BOTS[:] = [bot, *helpers]
+    try:
+        await asyncio.gather(bot.start(bot_config.token), *map(start_helper, helpers, HELPER_TOKENS))
+    finally:
+        for b in (bot, *helpers):
+            await b.close()
+
 if __name__ == "__main__":
-    bot.run(bot_config.token, root_logger=True)
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        pass
