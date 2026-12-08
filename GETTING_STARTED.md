@@ -218,9 +218,10 @@ It's **off by default**: it needs **Spotify Premium**, and streaming Spotify to 
 so your Spotify account could be restricted. If you accept that:
 
 1. Open `.env` with `nano .env`, change `SPOTIFY_CONNECT=false` to `SPOTIFY_CONNECT=true`, save, and run `docker compose up -d`.
-2. In Discord, join a voice channel and type `/spotify connect`.
-3. The first time, the bot shows a code. Tap **Pair with Spotify** (or go to **spotify.com/pair** and type the code), then approve.
-4. In the Spotify app, tap the **devices** icon (the little speaker) and choose the bot.
+2. In Discord, type `/spotify connect` (you only do this once).
+3. The bot shows a code. Tap **Pair with Spotify** (or go to **spotify.com/pair** and type the code), then approve.
+4. From now on, whenever you want it: join a voice channel, open Spotify, tap the **devices** icon (the little speaker)
+   and choose the bot. It joins your voice channel by itself.
 
 Type `/spotify disconnect` to stop, or `/spotify logout` to unlink your Spotify account.
 

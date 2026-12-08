@@ -128,13 +128,14 @@ The logs show a `Logging As` line for each helper. Known limits: helper players 
 > ⚠️ **Off by default, and use at your own risk.** Streaming your Spotify into a voice channel for other people is against
 > Spotify's terms of use, so Spotify can restrict the account. It needs **Spotify Premium**, and it can break whenever Spotify changes things.
 
-With it on, anyone can make the bot appear in their own Spotify app's device list and play their Spotify through it:
+With it on, anyone can link their Spotify once and the bot stays in their Spotify app's device list:
 
-1. Join a voice channel and run `/spotify connect`. The bot joins.
-2. The first time only, it shows a short code: open the link, or enter the code at **spotify.com/pair**, and approve.
-3. In Spotify, tap the **devices** icon and pick the bot. Play, pause, skip and volume all work from the Spotify app.
+1. Run `/spotify connect` once. It shows a short code: open the link, or enter the code at **spotify.com/pair**, and approve.
+2. From then on: join a voice channel, tap the **devices** icon in Spotify and pick the bot. It joins your channel by itself
+   and follows you if you move. Play, pause, skip and volume all work from the Spotify app.
 
-`/spotify disconnect` stops it (it also stops by itself when everyone leaves), and `/spotify logout` forgets the linked account.
+`/spotify disconnect` stops it, and `/spotify logout` unlinks the account. If the music player is idle in your server it
+makes way for Spotify; if music is playing, the bot DMs you a button to switch (a DJ can stop playing music).
 One Spotify stream per server at a time, on the main bot. Music commands still work in other voice channels through helper bots.
 
 To turn it on, set `SPOTIFY_CONNECT=true` in `.env` (or in your Docker manager's environment) and redeploy.
