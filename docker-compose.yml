@@ -29,7 +29,6 @@ services:
       LAVALINK_PLUGINS_0_SNAPSHOT: "true"
     volumes:
       - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
-      - lavalink-plugins:/opt/Lavalink/plugins
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null --header 'Authorization: youshallnotpass' http://localhost:2333/version || exit 1"]
       interval: 30s
@@ -55,5 +54,4 @@ services:
       - mongo-data:/data/db
 
 volumes:
-  lavalink-plugins:
   mongo-data:
