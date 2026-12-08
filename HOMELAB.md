@@ -25,7 +25,7 @@ Only outbound traffic; no ports are published.
 ## 1. Docker VM on Node 2
 Use a VM, not an LXC: Docker and MongoDB behave better there.
 
-1. Create a Debian 13 VM: 2 vCPU, 4 GB RAM, 32 GB disk, *Start at boot* on.
+1. Create an Ubuntu 26.04 LTS VM (cloud image): 4 vCPU, 8 GB RAM, 64 GB disk, *Start at boot* on.
    **Set CPU type to `host`.** MongoDB 5+ needs AVX, and Proxmox's default `x86-64-v2-AES` hides it, so Mongo would crash-loop.
 2. Give it a static IP or a DHCP reservation.
 3. Install Docker inside the VM:
