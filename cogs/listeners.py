@@ -158,7 +158,7 @@ class Listeners(commands.Cog):
         if before.channel == after.channel:
             return
 
-        player: voicelink.Player = member.guild.voice_client
+        player: voicelink.Player = voicelink.player._music(member.guild.voice_client)
         if not player:
             return
 

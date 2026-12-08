@@ -138,14 +138,12 @@ class Spindle(commands.Bot):
             except Exception as e:
                 func.logger.error(f"Cannot connected to dashboard! - Reason: {e}")
 
-        # Update version tracking
-        if not bot_config.version or bot_config.version != update.__version__:
-            await self.tree.sync()
-            func.update_json("settings.json", new_data={"version": update.__version__})
-            
-            for locale_key, values in self.tree.translator.MISSING_TRANSLATOR.items():
-                func.logger.warning(f'Missing translation for "{", ".join(values)}" in "{locale_key}"')
-            self.tree.translator.MISSING_TRANSLATOR.clear()
+        # Register slash commands on every start, so new or changed commands always show up.
+        # (Overwriting an unchanged list doesn't count against Discord's daily command-creation limit.)
+        await self.tree.sync()
+        for locale_key, values in self.tree.translator.MISSING_TRANSLATOR.items():
+            func.logger.warning(f'Missing translation for "{", ".join(values)}" in "{locale_key}"')
+        self.tree.translator.MISSING_TRANSLATOR.clear()
 
     async def on_ready(self):
         func.logger.info("------------------")

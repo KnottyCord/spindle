@@ -11,13 +11,15 @@ services:
       TOKEN: ${TOKEN:?set TOKEN}
       CLIENT_ID: ${CLIENT_ID:?set CLIENT_ID}
       HELPER_TOKENS: ${HELPER_TOKENS:-}
+      SPOTIFY_CONNECT: ${SPOTIFY_CONNECT:-false}
       MONGODB_URL: mongodb://mongo:27017
       MONGODB_NAME: spindle
       GENIUS_TOKEN: ${GENIUS_TOKEN:-}
       MUSIXMATCH_TOKEN: ${MUSIXMATCH_TOKEN:-}
-    # To change bot settings, copy settings.json next to this file and uncomment:
-    # volumes:
-    #   - ./settings.json:/app/settings.json:ro
+    volumes:
+      - spotify-data:/data/spotify # linked Spotify accounts (only used if SPOTIFY_CONNECT=true)
+      # To change bot settings, copy settings.json next to this file and uncomment:
+      # - ./settings.json:/app/settings.json:ro
     depends_on:
       lavalink:
         condition: service_healthy
@@ -81,3 +83,4 @@ services:
 
 volumes:
   mongo-data:
+  spotify-data:

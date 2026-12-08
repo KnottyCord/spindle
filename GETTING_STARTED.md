@@ -185,10 +185,9 @@ Settings such as the command prefix, colors, emojis and queue limits live in `se
 curl -fsSLO https://raw.githubusercontent.com/KnottyCord/spindle/main/settings.json
 nano settings.json
 ```
-Then open `docker-compose.yml` with `nano` and remove the `#` in front of these two lines under `spindle:`, keeping the spaces:
+Then open `docker-compose.yml` with `nano`, find this line under `spindle:` → `volumes:`, and remove the `#` in front of it, keeping the spaces:
 ```
-    volumes:
-      - ./settings.json:/app/settings.json:ro
+      # - ./settings.json:/app/settings.json:ro
 ```
 Save, then apply with `docker compose up -d`.
 
@@ -212,6 +211,18 @@ is already playing in another channel, a free helper joins your channel instead.
 6. Apply with `docker compose up -d`. In `docker compose logs spindle` you'll see a `Logging As` line for each bot.
 
 People in the helper's channel can use the same commands as usual (`/skip`, `/queue`, ...); Spindle sends them to the bot in their channel.
+
+### Spotify as a device (experimental)
+Spindle can show up as a speaker in your Spotify app, so you can play your own Spotify into a voice channel.
+It's **off by default**: it needs **Spotify Premium**, and streaming Spotify to other people is against Spotify's terms,
+so your Spotify account could be restricted. If you accept that:
+
+1. Open `.env` with `nano .env`, change `SPOTIFY_CONNECT=false` to `SPOTIFY_CONNECT=true`, save, and run `docker compose up -d`.
+2. In Discord, join a voice channel and type `/spotify connect`.
+3. The first time, the bot shows a code. Tap **Pair with Spotify** (or go to **spotify.com/pair** and type the code), then approve.
+4. In the Spotify app, tap the **devices** icon (the little speaker) and choose the bot.
+
+Type `/spotify disconnect` to stop, or `/spotify logout` to unlink your Spotify account.
 
 ### Removing Spindle
 ```sh

@@ -39,7 +39,8 @@ from discord import (
     PartialMessage,
     Interaction,
     errors,
-    ChannelType
+    ChannelType,
+    VoiceClient
 )
 
 from discord.ext import commands
@@ -67,6 +68,10 @@ if TYPE_CHECKING:
 # several voice channels of one server. Only the main bot has commands; helpers just play.
 BOTS: List[Client] = []
 
+def _music(voice_client) -> Optional["Player"]:
+    """The guild's voice client if it is a music player; None for a plain discord.VoiceClient (Spotify Connect)."""
+    return None if isinstance(voice_client, VoiceClient) else voice_client
+
 def _guilds(guild_id: int) -> List[Tuple[Client, Guild]]:
     """This server as each bot sees it, main bot first. Helpers not invited to it are skipped."""
     return [(bot, g) for bot in BOTS if (g := bot.get_guild(guild_id))]
@@ -78,12 +83,13 @@ def get_player(ctx: Union[commands.Context, Interaction]) -> Optional[Player]:
     so the caller connects a new one there; else the main bot's player as before."""
     user = ctx.author if isinstance(ctx, commands.Context) else ctx.user
     guilds = _guilds(ctx.guild.id)
-    players = [g.voice_client for _, g in guilds if g.voice_client]
+    busy = [g.voice_client for _, g in guilds if g.voice_client]
+    players = [p for p in busy if _music(p)]
     voice = user.voice.channel if user.voice else None
     if voice:
         if player := next((p for p in players if p.channel and p.channel.id == voice.id), None):
             return player
-        if len(players) < len(guilds):
+        if len(busy) < len(guilds):
             return None
     return players[0] if players else None
 
@@ -101,6 +107,8 @@ async def connect_channel(ctx: Union[commands.Context, Interaction], channel: Vo
     if any(g.voice_client and g.voice_client.channel and g.voice_client.channel.id == channel.id for _, g in guilds):
         raise errors.ClientException("Already connected to this voice channel.")
     bot, guild = next(((b, g) for b, g in guilds if not g.voice_client), guilds[0])
+    if guild.voice_client and not _music(guild.voice_client):
+        raise VoicelinkException("Spindle is streaming Spotify in another voice channel. Use `/spotify disconnect` first.")
     channel = guild.get_channel(channel.id)
 
     bot_perms = channel.permissions_for(guild.me)

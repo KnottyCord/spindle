@@ -26,6 +26,7 @@ There is no public instance to invite: you run your own copy, on a home server, 
 - **Server settings:** DJ role, vote skip, default volume, duplicate track blocking, custom prefix, **24/7 mode** (stay in voice).
 - **13 languages:** English, French, German, Spanish, Italian, Polish, Russian, Ukrainian, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
 - **Slash commands and prefix commands** (default prefix `?`).
+- **Spotify Connect (experimental, off by default):** let people pick the bot as a device in their own Spotify app. See [Spotify Connect](#spotify-connect-experimental).
 - **Several voice channels at once:** add helper bots and Spindle plays in more than one voice channel of a server. See [Helper bots](#helper-bots).
 - **Automatic updates:** a built-in updater installs new versions every 6 hours.
 - **Welcome message:** when added to a server, it privately messages whoever added it with the setup commands (or posts them in the server if it can't).
@@ -121,6 +122,23 @@ After that, commands and buttons go to the bot in that person's voice channel.
    ```
 
 The logs show a `Logging As` line for each helper. Known limits: helper players are not restored after a restart, and the dashboard (IPC) only sees the main bot.
+
+### Spotify Connect (experimental)
+
+> ⚠️ **Off by default, and use at your own risk.** Streaming your Spotify into a voice channel for other people is against
+> Spotify's terms of use, so Spotify can restrict the account. It needs **Spotify Premium**, and it can break whenever Spotify changes things.
+
+With it on, anyone can make the bot appear in their own Spotify app's device list and play their Spotify through it:
+
+1. Join a voice channel and run `/spotify connect`. The bot joins.
+2. The first time only, it shows a short code: open the link, or enter the code at **spotify.com/pair**, and approve.
+3. In Spotify, tap the **devices** icon and pick the bot. Play, pause, skip and volume all work from the Spotify app.
+
+`/spotify disconnect` stops it (it also stops by itself when everyone leaves), and `/spotify logout` forgets the linked account.
+One Spotify stream per server at a time, on the main bot. Music commands still work in other voice channels through helper bots.
+
+To turn it on, set `SPOTIFY_CONNECT=true` in `.env` (or in your Docker manager's environment) and redeploy.
+It uses [go-librespot](https://github.com/devgianlu/go-librespot) (GPL-3.0), which is bundled in the image as a separate program.
 
 ## Services
 

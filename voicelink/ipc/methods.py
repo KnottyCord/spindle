@@ -8,6 +8,7 @@ from discord import User, Member
 from discord.ext import commands
 from voicelink import Player, Track, Playlist, NodePool, LoopType, Filters, Config, MongoDBHandler, LangHandler, LYRICS_PLATFORMS
 from voicelink.utils import TempCtx
+from voicelink.player import _music
 
 if TYPE_CHECKING:
     from .client import IPCClient
@@ -141,7 +142,7 @@ async def initPlayer(player: Player, member: Member, data: Dict) -> Dict:
 async def closeConnection(bot: commands.Bot, data: Dict) -> None:
     guild_id = int(data.get("guildId"))
     guild = bot.get_guild(guild_id)
-    player: Player = guild.voice_client
+    player: Player = _music(guild.voice_client)
     if player:
         player._ipc_connection = False
 
@@ -800,7 +801,7 @@ async def process_methods(ipc_client: IPCClient, bot: commands.Bot, data: Dict) 
                 env["member"] = member
                 
             if "player" in params:
-                if not (guild := env.get("guild")) or not (player := guild.voice_client):
+                if not (guild := env.get("guild")) or not (player := _music(guild.voice_client)):
                     if not method.auto_connect or not (member := env.get("member")):
                         return
                     player = await connect_channel(member, bot)
