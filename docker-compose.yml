@@ -1,0 +1,59 @@
+services:
+  spindle:
+    image: ghcr.io/knottycord/spindle:latest
+    build: .
+    container_name: spindle
+    restart: unless-stopped
+    environment:
+      TOKEN: ${TOKEN:?set TOKEN}
+      CLIENT_ID: ${CLIENT_ID:?set CLIENT_ID}
+      MONGODB_URL: mongodb://mongo:27017
+      MONGODB_NAME: spindle
+      GENIUS_TOKEN: ${GENIUS_TOKEN:-}
+      MUSIXMATCH_TOKEN: ${MUSIXMATCH_TOKEN:-}
+    depends_on:
+      lavalink:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4.2.2-alpine
+    container_name: lavalink
+    restart: unless-stopped
+    environment:
+      _JAVA_OPTIONS: -Xmx1G
+      YT_CIPHER_TOKEN: ${YT_CIPHER_TOKEN:?set YT_CIPHER_TOKEN}
+      # Bumped daily by .github/workflows/youtube-snapshot.yml (latest youtube-source snapshot).
+      LAVALINK_PLUGINS_0_DEPENDENCY: dev.lavalink.youtube:youtube-plugin:7e11ffa8e378047f92cf6f61306be769d3bddb80
+      LAVALINK_PLUGINS_0_SNAPSHOT: "true"
+    volumes:
+      - ./lavalink/application.yml:/opt/Lavalink/application.yml:ro
+      - lavalink-plugins:/opt/Lavalink/plugins
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header 'Authorization: youshallnotpass' http://localhost:2333/version || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s # first boot downloads the plugin
+    depends_on:
+      - yt-cipher
+
+  yt-cipher:
+    image: ghcr.io/kikkia/yt-cipher:master
+    container_name: yt-cipher
+    restart: unless-stopped
+    environment:
+      API_TOKEN: ${YT_CIPHER_TOKEN}
+      OVERRIDE_PLAYER_VARIANT: IAS
+
+  mongo:
+    image: mongo:8.0
+    container_name: spindle-mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  lavalink-plugins:
+  mongo-data:

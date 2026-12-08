@@ -1,0 +1,23 @@
+# YouTube breaks often; fixes land in youtube-source snapshots long before releases.
+# Daily: pin the newest snapshot. Komodo picks up the commit and recreates Lavalink.
+name: Bump youtube-source snapshot
+on:
+  schedule: [{ cron: "17 6 * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pin latest snapshot
+        run: |
+          latest=$(curl -fsS https://maven.lavalink.dev/snapshots/dev/lavalink/youtube/youtube-plugin/maven-metadata.xml | grep -oP '(?<=<latest>)[0-9a-f]{40}(?=</latest>)')
+          curl -fsI "https://maven.lavalink.dev/snapshots/dev/lavalink/youtube/youtube-plugin/$latest/youtube-plugin-$latest.jar" >/dev/null
+          sed -i -E "s/(youtube-plugin:)[0-9a-f]{40}/\1$latest/" docker-compose.yml
+          if git diff --quiet; then echo "already on $latest"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Bump youtube-source snapshot to ${latest:0:7}"
+          git push
