@@ -224,6 +224,8 @@ so your Spotify account could be restricted. If you accept that:
    and choose the bot. It joins your voice channel by itself.
 
 Type `/spotify disconnect` to stop, or `/spotify logout` to unlink your Spotify account.
+Friends can do the same with their own Spotify: each person links their own account. Only one person can stream
+in a server at a time.
 
 ### Removing Spindle
 ```sh

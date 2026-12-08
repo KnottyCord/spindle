@@ -44,8 +44,11 @@ On the VM, follow https://komo.do/docs/setup/mongo (Core plus Periphery in one c
    - Environment: `.env.example` with real values filled in, **without** the `COMPOSE_PROFILES=autoupdate` line.
      Komodo is the updater here; running the built-in one as well would make two things redeploy the same stack.
 2. Deploy, then watch `spindle` and `lavalink` in the logs.
-3. Image updates: in the stack's config, turn on **Poll for Updates** and **Auto Update**.
+3. Image updates: in the stack's **Config**, turn on **Poll for Updates** *and* **Auto Update**, then **Save**.
    This is what picks up new YouTube plugin builds and bot releases.
+   - Poll alone only marks an update as available; without Auto Update nothing redeploys until you click *Deploy*.
+   - Leave **Full Stack Auto Update** off: it would restart the bot and database whenever any image changes.
+   - Komodo checks once an hour (`KOMODO_RESOURCE_POLL_INTERVAL=1-hr`), so a new release goes live within the hour.
 4. Repo changes: a GitHub webhook can't reach a LAN box, so create a **Procedure** with one stage
    *Deploy Stack If Changed* → `spindle`, scheduled every hour.
 

@@ -136,7 +136,8 @@ With it on, anyone can link their Spotify once and the bot stays in their Spotif
 
 `/spotify disconnect` stops it, and `/spotify logout` unlinks the account. If the music player is idle in your server it
 makes way for Spotify; if music is playing, the bot DMs you a button to switch (a DJ can stop playing music).
-One Spotify stream per server at a time, on the main bot. Music commands still work in other voice channels through helper bots.
+Each person links their own account, so friends in a server can each use their own Spotify; nobody sees or controls
+anyone else's. One Spotify stream per server at a time, on the main bot; different servers can stream at once. Music commands still work in other voice channels through helper bots.
 
 To turn it on, set `SPOTIFY_CONNECT=true` in `.env` (or in your Docker manager's environment) and redeploy.
 It uses [go-librespot](https://github.com/devgianlu/go-librespot) (GPL-3.0), which is bundled in the image as a separate program.
@@ -163,6 +164,7 @@ docker compose pull && docker compose up -d
 ```
 
 Using a Docker manager such as [Komodo](https://komo.do) or Portainer instead? Remove `COMPOSE_PROFILES` and turn on its own image auto-update.
+In Komodo that means **Poll for Updates** *and* **Auto Update** in the stack's config (leave *Full Stack Auto Update* off); see [HOMELAB.md](HOMELAB.md).
 
 ## Troubleshooting
 
