@@ -158,12 +158,29 @@ class Spotify(commands.Cog):
         if session := self.sessions.get(interaction.guild.id):
             return await interaction.response.send_message(
                 f"Already streaming {session.user.mention}'s Spotify in {session.vc.channel.mention}. Use `/spotify disconnect` first.", ephemeral=True)
-        if interaction.guild.voice_client:
-            return await interaction.response.send_message("The music player is in use here. Stop it with `/leave` first.", ephemeral=True)
+        if player := interaction.guild.voice_client:  # the music player is here: offer to replace it
+            if player.is_playing and not player.is_privileged(interaction.user, check_user_join=False):
+                return await interaction.response.send_message(
+                    "Music is playing here. Ask a DJ or wait until it ends, then try again.", ephemeral=True)
+            view = discord.ui.View(timeout=60)
+            switch = discord.ui.Button(label="Stop music and switch to Spotify", style=discord.ButtonStyle.green)
+            view.add_item(switch)
+
+            async def on_switch(button_interaction: discord.Interaction):
+                await button_interaction.response.edit_message(content="Switching to Spotify…", view=None)  # answer within 3 s
+                if button_interaction.guild.voice_client is player:
+                    await player.teardown()
+                await self.start_session(button_interaction, voice.channel)
+            switch.callback = on_switch
+            return await interaction.response.send_message(
+                "Spindle is playing music here. Switch it to Spotify?", view=view, ephemeral=True)
 
         await interaction.response.defer(ephemeral=True, thinking=True)
+        await self.start_session(interaction, voice.channel)
+
+    async def start_session(self, interaction: discord.Interaction, channel: discord.VoiceChannel):
         device_name = f"{self.bot.user.name} ({interaction.guild.name})"[:60]
-        vc = await voice.channel.connect(self_deaf=True)
+        vc = await channel.connect(self_deaf=True)
         session = Session(interaction.user, vc, device_name)
         self.sessions[interaction.guild.id] = session
         await session.start()
