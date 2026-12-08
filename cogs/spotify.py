@@ -19,6 +19,7 @@ import discord
 import numpy
 import soxr
 import function as func
+from voicelink.utils import NOTICE_TTL
 
 from discord import app_commands
 from discord.ext import commands
@@ -135,6 +136,11 @@ class Session:
         if os.path.exists(self.fifo):
             os.remove(self.fifo)
 
+async def notice(interaction: discord.Interaction, text: str):
+    """A private follow-up message that deletes itself like a notification."""
+    message = await interaction.followup.send(text, ephemeral=True, wait=True)
+    await message.delete(delay=NOTICE_TTL)
+
 class Spotify(commands.Cog):
     group = app_commands.Group(name="spotify", description="Experimental: play your own Spotify through the bot (Premium)", guild_only=True)
 
@@ -154,26 +160,26 @@ class Spotify(commands.Cog):
     async def connect(self, interaction: discord.Interaction):
         voice = interaction.user.voice
         if not voice or not voice.channel:
-            return await interaction.response.send_message("Join a voice channel first.", ephemeral=True)
+            return await interaction.response.send_message("Join a voice channel first.", ephemeral=True, delete_after=NOTICE_TTL)
         if session := self.sessions.get(interaction.guild.id):
             return await interaction.response.send_message(
-                f"Already streaming {session.user.mention}'s Spotify in {session.vc.channel.mention}. Use `/spotify disconnect` first.", ephemeral=True)
+                f"Already streaming {session.user.mention}'s Spotify in {session.vc.channel.mention}. Use `/spotify disconnect` first.", ephemeral=True, delete_after=NOTICE_TTL)
         if player := interaction.guild.voice_client:  # the music player is here: offer to replace it
             if player.is_playing and not player.is_privileged(interaction.user, check_user_join=False):
                 return await interaction.response.send_message(
-                    "Music is playing here. Ask a DJ or wait until it ends, then try again.", ephemeral=True)
+                    "Music is playing here. Ask a DJ or wait until it ends, then try again.", ephemeral=True, delete_after=NOTICE_TTL)
             view = discord.ui.View(timeout=60)
             switch = discord.ui.Button(label="Stop music and switch to Spotify", style=discord.ButtonStyle.green)
             view.add_item(switch)
 
             async def on_switch(button_interaction: discord.Interaction):
-                await button_interaction.response.edit_message(content="Switching to Spotify…", view=None)  # answer within 3 s
+                await button_interaction.response.edit_message(content="Switching to Spotify…", view=None, delete_after=NOTICE_TTL)  # answer within 3 s
                 if button_interaction.guild.voice_client is player:
                     await player.teardown()
                 await self.start_session(button_interaction, voice.channel)
             switch.callback = on_switch
             return await interaction.response.send_message(
-                "Spindle is playing music here. Switch it to Spotify?", view=view, ephemeral=True)
+                "Spindle is playing music here. Switch it to Spotify?", view=view, ephemeral=True, delete_after=NOTICE_TTL)
 
         await interaction.response.defer(ephemeral=True, thinking=True)
         await self.start_session(interaction, voice.channel)
@@ -185,35 +191,38 @@ class Spotify(commands.Cog):
         self.sessions[interaction.guild.id] = session
         await session.start()
 
-        shown_code = False
+        pairing = None
         for _ in range(PAIR_TIMEOUT // 2):
             await asyncio.sleep(2)
             if session.proc.returncode is not None:
                 await self.end(interaction.guild.id)
-                return await interaction.followup.send(
-                    "Spotify couldn't start. Are you already streaming in another server? Use `/spotify disconnect` there first.", ephemeral=True)
+                return await notice(interaction,
+                    "Spotify couldn't start. Are you already streaming in another server? Use `/spotify disconnect` there first.")
             if (await session.api("/") or {}).get("playback_ready"):
-                return await interaction.followup.send(
+                if pairing:  # paired: the code is no longer needed
+                    await pairing.delete(delay=0)  # delay: ignore it if already dismissed
+                return await notice(interaction,
                     f"✅ **Ready!** Open Spotify, tap the **devices** icon and choose **{device_name}**.\n"
-                    "Control everything from your Spotify app. Stop with `/spotify disconnect`.", ephemeral=True)
-            if not shown_code and (code := await session.api("/auth/code")):
-                shown_code = True
+                    "Control everything from your Spotify app. Stop with `/spotify disconnect`.")
+            if not pairing and (code := await session.api("/auth/code")):
                 view = discord.ui.View().add_item(discord.ui.Button(label="Pair with Spotify", url=code["url"]))
-                await interaction.followup.send(
+                pairing = await interaction.followup.send(
                     f"**First time only:** link your Spotify account (Premium needed).\n"
                     f"Open the link, or go to **spotify.com/pair** and enter **`{code['code']}`**, then approve.\n"
                     "-# Streaming Spotify to others is against Spotify's terms; your account could be restricted.",
                     view=view, ephemeral=True)
 
         await self.end(interaction.guild.id)
-        await interaction.followup.send("Pairing timed out. Run `/spotify connect` to try again.", ephemeral=True)
+        if pairing:
+            await pairing.delete(delay=0)  # delay: ignore it if already dismissed
+        await notice(interaction, "Pairing timed out. Run `/spotify connect` to try again.")
 
     @group.command(name="disconnect", description="Stop streaming Spotify and leave the voice channel")
     async def disconnect(self, interaction: discord.Interaction):
         if interaction.guild.id not in self.sessions:
-            return await interaction.response.send_message("Spotify isn't connected here.", ephemeral=True)
+            return await interaction.response.send_message("Spotify isn't connected here.", ephemeral=True, delete_after=NOTICE_TTL)
         await self.end(interaction.guild.id)
-        await interaction.response.send_message("Spotify disconnected.", ephemeral=True)
+        await interaction.response.send_message("Spotify disconnected.", ephemeral=True, delete_after=NOTICE_TTL)
 
     @group.command(name="logout", description="Forget your linked Spotify account")
     async def logout(self, interaction: discord.Interaction):
@@ -221,7 +230,7 @@ class Spotify(commands.Cog):
             if s.user.id == interaction.user.id:
                 await self.end(guild_id)
         shutil.rmtree(os.path.join(DATA_DIR, str(interaction.user.id)), ignore_errors=True)
-        await interaction.response.send_message("Your Spotify account is unlinked from this bot.", ephemeral=True)
+        await interaction.response.send_message("Your Spotify account is unlinked from this bot.", ephemeral=True, delete_after=NOTICE_TTL)
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member: discord.Member, before, after):

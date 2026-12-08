@@ -315,6 +315,8 @@ def truncate_string(text: str, length: int = 40) -> str:
     """
     return text[:length - 3] + "..." if len(text) > length else text
 
+NOTICE_TTL = 90  # seconds before private (ephemeral) notices delete themselves
+
 async def dispatch_message(
     ctx: Union[commands.Context, discord.Interaction, TempCtx],
     content: Union[str, discord.Embed] = None,
@@ -387,6 +389,10 @@ async def dispatch_message(
     
     if requires_fetch and isinstance(message, (discord.WebhookMessage, discord.InteractionMessage)):
         message = await message.fetch()
+
+    # "Only you can see this" notices fade away like notifications; ones with buttons stay usable.
+    if ephemeral and not view and delete_after is discord.utils.MISSING and message:
+        await message.delete(delay=NOTICE_TTL)
 
     return message
 

@@ -33,7 +33,7 @@ import function as func
 from discord.ext import commands
 from logging.handlers import TimedRotatingFileHandler
 from voicelink import Config, LangHandler, MongoDBHandler, IPCClient, VoicelinkException, BOTS
-from voicelink.utils import dispatch_message
+from voicelink.utils import dispatch_message, NOTICE_TTL
 
 class Translator(discord.app_commands.Translator):
     MISSING_TRANSLATOR: dict[str, list[str]] = {}
@@ -187,7 +187,7 @@ class Spindle(commands.Bot):
             func.logger.error(f"An unexpected error occurred in the {ctx.command.name} command on the {ctx.guild.name}({ctx.guild.id}).", exc_info=exception)
 
         try:
-            return await ctx.reply(error, ephemeral=True)
+            return await ctx.reply(error, ephemeral=True, delete_after=NOTICE_TTL)
         except:
             pass
 

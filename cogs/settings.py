@@ -36,7 +36,7 @@ from function import (
 from voicelink import MongoDBHandler, LangHandler
 from voicelink.views import DebugView, HelpView, EmbedBuilderView
 from voicelink.placeholders import PlayerPlaceholder
-from voicelink.utils import format_ms, format_bytes, dispatch_message, send_localized_message
+from voicelink.utils import format_ms, format_bytes, dispatch_message, send_localized_message, NOTICE_TTL
 
 _RESET_LABELS: dict[str, str] = {
     "prefix": "prefix",
@@ -337,7 +337,7 @@ class Settings(commands.Cog, name="settings"):
     @app_commands.command(name="debug")
     async def debug(self, interaction: discord.Interaction):
         if interaction.user.id not in voicelink.Config().bot_access_user:
-            return await interaction.response.send_message("You are not able to use this command!", ephemeral=True)
+            return await interaction.response.send_message("You are not able to use this command!", ephemeral=True, delete_after=NOTICE_TTL)
 
         try:
             cpu_freq = psutil.cpu_freq()

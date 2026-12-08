@@ -29,7 +29,7 @@ from discord.ext import commands
 from typing import Optional, Dict, Type, Union, Any
 
 from ..config import Config
-from ..utils import format_ms, send_localized_message, dispatch_message
+from ..utils import format_ms, send_localized_message, dispatch_message, NOTICE_TTL
 from ..language import LangHandler
 from ..mongodb import MongoDBHandler
     
@@ -512,9 +512,9 @@ class InteractiveController(discord.ui.View):
     async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
         if isinstance(error, ButtonOnCooldown):
             sec = int(error.retry_after)
-            return await interaction.response.send_message(f"You're on cooldown for {sec} second{'' if sec == 1 else 's'}!", ephemeral=True)
+            return await interaction.response.send_message(f"You're on cooldown for {sec} second{'' if sec == 1 else 's'}!", ephemeral=True, delete_after=NOTICE_TTL)
         
         if isinstance(error, voicelink.VoicelinkException):
-            return await interaction.response.send_message(error, ephemeral=True)
+            return await interaction.response.send_message(error, ephemeral=True, delete_after=NOTICE_TTL)
         
         await super().on_error(interaction, error, item)
