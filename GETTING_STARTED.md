@@ -138,7 +138,7 @@ Wait until you see a line like `Logging As Spindle#1234`. Then press **Ctrl+C** 
 
 Open this link in your browser, after replacing `YOUR_APP_ID` with your application ID from Step 1:
 ```
-https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=281474980244544
+https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=281474980244672
 ```
 Pick your server and click **Authorize**.
 

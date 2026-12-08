@@ -27,6 +27,7 @@ There is no public instance to invite: you run your own copy, on a home server, 
 - **13 languages:** English, French, German, Spanish, Italian, Polish, Russian, Ukrainian, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
 - **Slash commands and prefix commands** (default prefix `?`).
 - **Automatic updates:** a built-in updater installs new versions every 6 hours.
+- **Welcome message:** when added to a server, it privately messages whoever added it with the setup commands (or posts them in the server if it can't).
 - **Self-test alerts:** the bot sends its owner a private message when songs keep failing or its audio server is down, and again when it recovers.
 
 ## Why it keeps working
@@ -70,8 +71,10 @@ docker compose logs -f spindle   # look for "Logging As <your bot>"
 4. On the same page, turn on **Message Content Intent**. Prefix commands need it, and the bot won't log in without it.
 5. Invite the bot with this link, replacing `YOUR_APP_ID`:
    ```
-   https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=281474980244544
+   https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=281474980244672
    ```
+
+The link asks for *View Audit Log* only so the bot can find who added it and send them the welcome message. You can untick it.
 
 Join a voice channel and type `/play` followed by a song name or a link.
 

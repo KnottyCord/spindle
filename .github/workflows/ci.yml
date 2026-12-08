@@ -29,7 +29,7 @@ jobs:
         run: |
           docker run --rm -e TOKEN=x -e CLIENT_ID=1 spindle python -c "
           import importlib, main
-          for c in ['basic','effect','health','listeners','playlist','settings','task']: importlib.import_module('cogs.'+c)
+          for c in ['basic','effect','health','listeners','playlist','settings','task','welcome']: importlib.import_module('cogs.'+c)
           print('ok')"
       - name: Publish
         if: env.PUBLISH == 'true'
