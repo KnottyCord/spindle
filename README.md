@@ -11,7 +11,9 @@ It has slash commands, a button controller, saved playlists, lyrics, audio filte
 There is no public instance to invite: you run your own copy, on a home server, a VPS, a NAS or a Proxmox VM.
 
 > Is your music bot breaking every time YouTube changes something? That is the main problem Spindle solves.
-> The YouTube plugin is updated automatically every day, and a bundled cipher service handles YouTube's signature changes.
+> The YouTube plugin is updated automatically every day, your bot installs updates by itself, and it messages you privately if music ever stops working.
+
+**New to Docker or Linux?** Follow the step-by-step [beginner guide](GETTING_STARTED.md).
 
 ## Features
 
@@ -24,25 +26,34 @@ There is no public instance to invite: you run your own copy, on a home server, 
 - **Server settings:** DJ role, vote skip, default volume, duplicate track blocking, custom prefix, **24/7 mode** (stay in voice).
 - **13 languages:** English, French, German, Spanish, Italian, Polish, Russian, Ukrainian, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
 - **Slash commands and prefix commands** (default prefix `?`).
+- **Automatic updates:** a built-in updater installs new versions every 6 hours.
+- **Self-test alerts:** the bot sends its owner a private message when songs keep failing or its audio server is down, and again when it recovers.
 
 ## Why it keeps working
 
 Most self-hosted music bots stop playing YouTube within weeks, because YouTube keeps changing how its player works. Spindle is built to keep up on its own:
 
-- Playback goes through [Lavalink](https://github.com/lavalink-devs/Lavalink) with the [youtube-source](https://github.com/lavalink-devs/youtube-source) plugin. A GitHub Action pins the plugin's newest build every day.
+- Playback goes through [Lavalink](https://github.com/lavalink-devs/Lavalink) with the [youtube-source](https://github.com/lavalink-devs/youtube-source) plugin. Every day, CI checks for a newer plugin build and publishes a new Lavalink image with it.
 - A bundled [yt-cipher](https://github.com/kikkia/yt-cipher) service deciphers YouTube's signatures, as youtube-source recommends.
 - [Renovate](https://docs.renovatebot.com/) keeps Lavalink, yt-cipher, MongoDB and Python dependencies current.
+- The optional updater pulls those images every 6 hours, so running bots get fixes without anyone touching them.
 - Every container restarts automatically, and the bot reconnects whenever Lavalink restarts.
+- If playback still breaks, the bot tells its owner by private message instead of failing silently.
 
 ## Quick start
 
-You need a Linux machine with Docker and Docker Compose. 2 CPU cores and 2 GB of RAM are enough for a few servers.
+You need a 64-bit (x86) Linux machine with Docker. 2 CPU cores and 2 GB of RAM are enough for a few servers.
+Never used Docker? The [beginner guide](GETTING_STARTED.md) walks through every step.
 
 ```sh
-git clone https://github.com/KnottyCord/spindle && cd spindle
-cp .env.example .env   # fill in TOKEN, CLIENT_ID and YT_CIPHER_TOKEN
+mkdir spindle && cd spindle
+curl -fsSLO https://raw.githubusercontent.com/KnottyCord/spindle/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/KnottyCord/spindle/main/.env.example -o .env
+nano .env              # fill in TOKEN, CLIENT_ID and YT_CIPHER_TOKEN
 docker compose up -d
 ```
+
+No git clone is needed: everything ships as images.
 
 `YT_CIPHER_TOKEN` is any long random string, for example from `openssl rand -hex 24`.
 
@@ -80,10 +91,13 @@ Join a voice channel and type `/play` followed by a song name or a link.
 | File | What it controls |
 |---|---|
 | `.env` | Secrets: Discord token, application ID, cipher token, optional lyrics tokens (`GENIUS_TOKEN`, `MUSIXMATCH_TOKEN`) |
-| `settings.json` | Bot behaviour: prefix, embed colours, emojis, controller layout, queue and playlist limits |
-| `lavalink/application.yml` | Audio sources and YouTube client settings |
+| `settings.json` | Bot behaviour: prefix, embed colours, emojis, controller layout, queue and playlist limits, `health_alerts` |
+| `lavalink/application.yml` | Audio sources and YouTube client settings (built into the Lavalink image) |
 
-Keep secrets in `.env` only. `settings.json` is committed and holds no secrets.
+Keep secrets in `.env` only. `settings.json` holds no secrets.
+Both config files are built into the images. To change one, download it next to `docker-compose.yml` and mount it
+(`./settings.json:/app/settings.json:ro` on `spindle`, or `./application.yml:/opt/Lavalink/application.yml:ro` on `lavalink`).
+The [beginner guide](GETTING_STARTED.md#changing-bot-settings) shows how.
 
 ## Services
 
@@ -93,22 +107,29 @@ Keep secrets in `.env` only. `settings.json` is committed and holds no secrets.
 | `lavalink` | audio server, with the youtube-source plugin |
 | `yt-cipher` | YouTube signature deciphering |
 | `mongo` | playlists and server settings |
+| `updater` | optional: pulls new images every 6 hours (`COMPOSE_PROFILES=autoupdate` in `.env`) |
 
 None of these services publish ports to your network. Everything talks over the internal Docker network, and only outbound connections are made.
+The updater needs the Docker socket, which gives it full control of Docker on that machine. Remove `COMPOSE_PROFILES` from `.env` if you'd rather update by hand.
 
 ## Updating
 
+With `COMPOSE_PROFILES=autoupdate` in `.env` (the default in `.env.example`), Spindle updates itself every 6 hours. To update right away:
+
 ```sh
-git pull && docker compose pull && docker compose up -d
+docker compose pull && docker compose up -d
 ```
 
-`git pull` picks up the latest YouTube plugin pin. `docker compose pull` picks up the newest bot image.
-To update without touching the server, use a Docker manager that redeploys from Git, such as [Komodo](https://komo.do) or Portainer.
+Using a Docker manager such as [Komodo](https://komo.do) or Portainer instead? Remove `COMPOSE_PROFILES` and turn on its own image auto-update.
 
 ## Troubleshooting
 
 **YouTube songs won't play or fail to load.**
 Run the update command above: a newer youtube-source build usually fixes it. Check `docker compose logs lavalink` for errors.
+If every client fails, YouTube may be blocking your server's IP. As a last resort, youtube-source supports signing in with a **throwaway** Google account (see the comments in `lavalink/application.yml`). Never use your main account: it can get banned.
+
+**The bot never messages me about problems.**
+The owner of the Discord application gets the alerts. You must share a server with the bot and allow direct messages from that server's members.
 
 **The bot doesn't log in, and the log mentions privileged intents.**
 Turn on **Message Content Intent** on the Bot page of the Developer Portal.

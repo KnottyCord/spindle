@@ -14,13 +14,14 @@ Only outbound traffic; no ports are published.
 
 ## How it stays working
 - YouTube breakage is fixed in the **youtube-source plugin**, not in the bot.
-  The `youtube-snapshot.yml` GitHub Action pins the newest plugin snapshot every day.
-  It runs at 06:17 UTC, or on demand from Actions → *Run workflow*.
+  CI checks for a new plugin snapshot every day (06:17 UTC) and publishes a new `spindle-lavalink` image when one appears.
+  To force it: *Actions → CI → Run workflow*.
 - **Renovate** opens PRs for Lavalink, yt-cipher, Mongo and pip updates.
-  Lavalink and yt-cipher updates and pip patches merge themselves once CI passes.
-- **Komodo** redeploys whenever `main` changes. A plugin bump changes the Lavalink service definition, so Compose recreates Lavalink.
+  Lavalink and yt-cipher updates and pip patches merge themselves once CI passes, and every merge publishes new images.
+- **Komodo** pulls new images (stack *Poll for Updates* + *Auto Update*) and redeploys when `main` changes (scheduled procedure).
 - The bot uses `reconnect_strategy: Always`, so it reconnects whenever Lavalink restarts.
   Every container has `restart: unless-stopped`.
+- If playback breaks anyway, the bot DMs the Discord application's owner (`cogs/health.py`).
 
 ## 1. Docker VM on a Proxmox node
 Use a VM, not an LXC: Docker and MongoDB behave better there.
@@ -37,16 +38,16 @@ Use a VM, not an LXC: Docker and MongoDB behave better there.
 On the VM, follow https://komo.do/docs/setup/mongo (Core plus Periphery in one compose file). The UI runs on `http://<vm-ip>:9120`.
 
 ## 3. Deploy this stack
-1. **Settings → Git accounts**: add a GitHub fine-grained token with *Contents: read* on `KnottyCord/spindle`.
-2. **Stacks → New Stack** (git repo mode):
-   - repo `KnottyCord/spindle`, branch `main`, file `docker-compose.yml`
-   - Environment: `.env.example` with real values filled in
-   - While the repo/image is private: **Settings → Registry accounts** → add `ghcr.io` with a token that has `read:packages`.
-3. Deploy, then watch `spindle` and `lavalink` in the logs.
-4. Auto-redeploy: a GitHub webhook can't reach a LAN box, so use polling instead.
-   Create a **Procedure** with one stage *Deploy Stack If Changed* → this stack, scheduled every 15 minutes.
-   Check the exact execution name in your Komodo version.
-   Also turn on the stack's **Poll for Updates** and **Auto Update**, so new `spindle` images get pulled.
+1. **Stacks → New Stack**, named `spindle` (the compose file also sets `name: spindle`):
+   - Server: the one running Periphery on this VM.
+   - Git repo mode: provider `github.com`, repo `KnottyCord/spindle`, branch `main`, file `docker-compose.yml`.
+   - Environment: `.env.example` with real values filled in, **without** the `COMPOSE_PROFILES=autoupdate` line.
+     Komodo is the updater here; running the built-in one as well would make two things redeploy the same stack.
+2. Deploy, then watch `spindle` and `lavalink` in the logs.
+3. Image updates: in the stack's config, turn on **Poll for Updates** and **Auto Update**.
+   This is what picks up new YouTube plugin builds and bot releases.
+4. Repo changes: a GitHub webhook can't reach a LAN box, so create a **Procedure** with one stage
+   *Deploy Stack If Changed* → `spindle`, scheduled every hour.
 
 ## 4. Renovate
 Install https://github.com/apps/renovate on `KnottyCord/spindle`, then merge the onboarding PR it opens.
@@ -58,6 +59,8 @@ Install https://github.com/apps/renovate on `KnottyCord/spindle`, then merge the
 4. Put the bot token in `TOKEN` and the application ID in `CLIENT_ID`.
 
 ## If YouTube still fails
-1. Run the snapshot workflow by hand: *Actions → Bump youtube-source snapshot → Run workflow*.
-2. Check `docker logs lavalink` for cipher or "sign in to confirm" errors.
-3. As a last resort, enable OAuth in `lavalink/application.yml` with a **burner** Google account. It can get banned.
+1. Force a fresh Lavalink image: *Actions → CI → Run workflow*, then *Pull* and *Deploy* the stack in Komodo.
+2. Check `docker logs lavalink` for `All clients failed`, cipher errors or "sign in to confirm you're not a bot".
+3. As a last resort, sign youtube-source in with a **burner** Google account (it can get banned):
+   copy `lavalink/application.yml` to the VM, uncomment the `oauth` block, and mount it over
+   `/opt/Lavalink/application.yml` on the `lavalink` service.
