@@ -194,7 +194,7 @@ class Settings(commands.Cog, name="settings"):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def volume(self, ctx: commands.Context, value: commands.Range[int, 1, 150]):
         "Set the player's volume."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if player:
             await player.set_volume(value, ctx.author)
 
@@ -209,7 +209,7 @@ class Settings(commands.Cog, name="settings"):
         settings = await MongoDBHandler.get_settings(ctx.guild.id)
         toggle = not settings.get('controller', True)
 
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if player and toggle is False and player.controller:
             try:
                 await player.controller.delete()
@@ -226,7 +226,7 @@ class Settings(commands.Cog, name="settings"):
         "Toggle Spindle to prevent duplicate songs from queuing."
         settings = await MongoDBHandler.get_settings(ctx.guild.id)
         toggle = not settings.get('duplicate_track', False)
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if player:
             player.queue._allow_duplicate = toggle
 
@@ -327,7 +327,7 @@ class Settings(commands.Cog, name="settings"):
             return await send_localized_message(ctx, "settings.actions.resetNotFound", ", ".join(_RESET_LABELS.keys()))
         
         await MongoDBHandler.update_settings(ctx.guild.id, {"$unset": {setting_key: ""}})
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if setting_key == "volume" and player:
             await player.set_volume(100, ctx.author)
         elif setting_key == "duplicate_track" and player:

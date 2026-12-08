@@ -40,11 +40,14 @@ class Listeners(commands.Cog):
         self.voicelink = voicelink.NodePool()
 
         bot.loop.create_task(self.start_nodes())
-        bot.loop.create_task(self.restore_last_session_players())
+        if not bot.is_helper:  # the saved session only holds the main bot's players
+            bot.loop.create_task(self.restore_last_session_players())
         
     async def start_nodes(self) -> None:
         """Connect and initiate nodes."""
         for n in Config().nodes.values():
+            if self.bot.is_helper:  # each bot needs its own Lavalink session; identifiers must be unique
+                n = {**n, "identifier": f'{n["identifier"]}-{self.bot.user.id}'}
             try:
                 await self.voicelink.create_node(bot=self.bot, **n)
             except Exception as e:
