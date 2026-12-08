@@ -59,7 +59,7 @@ docker compose logs -f spindle   # look for "Logging As <your bot>"
 4. On the same page, turn on **Message Content Intent**. Prefix commands need it, and the bot won't log in without it.
 5. Invite the bot with this link, replacing `YOUR_APP_ID`:
    ```
-   https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=3533888
+   https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot+applications.commands&permissions=281474980244544
    ```
 
 Join a voice channel and type `/play` followed by a song name or a link.

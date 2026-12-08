@@ -925,6 +925,9 @@ class Player(VoiceProtocol):
             if self.channel.type == ChannelType.voice:
                 await self.channel.edit(status=status)
 
+        except errors.Forbidden:
+            pass  # bot lacks "Set Voice Channel Status"; the status is optional
+
         except Exception as e:
             self._logger.error(
                 f"Failed to update voice status in channel '{self.channel.name}' "
