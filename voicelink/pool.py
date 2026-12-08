@@ -333,7 +333,7 @@ class Node:
             if self._closing:
                 return False
 
-            retry = backoff.delay()
+            retry = min(backoff.delay(), 30)  # ponytail: Lavalink is usually local; uncapped backoff reached ~2h
             self._logger.info(f"Trying to reconnect node [{self._identifier}] in {round(retry)}s")
             await asyncio.sleep(retry)
             if self._closing:
