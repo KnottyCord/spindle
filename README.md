@@ -26,6 +26,7 @@ There is no public instance to invite: you run your own copy, on a home server, 
 - **Server settings:** DJ role, vote skip, default volume, duplicate track blocking, custom prefix, **24/7 mode** (stay in voice).
 - **13 languages:** English, French, German, Spanish, Italian, Polish, Russian, Ukrainian, Japanese, Korean, Vietnamese, and Simplified and Traditional Chinese.
 - **Slash commands and prefix commands** (default prefix `?`).
+- **Several voice channels at once:** add helper bots and Spindle plays in more than one voice channel of a server. See [Helper bots](#helper-bots).
 - **Automatic updates:** a built-in updater installs new versions every 6 hours.
 - **Self-test alerts:** the bot sends its owner a private message when songs keep failing or its audio server is down, and again when it recovers.
 
@@ -90,7 +91,7 @@ Join a voice channel and type `/play` followed by a song name or a link.
 
 | File | What it controls |
 |---|---|
-| `.env` | Secrets: Discord token, application ID, cipher token, optional lyrics tokens (`GENIUS_TOKEN`, `MUSIXMATCH_TOKEN`) |
+| `.env` | Secrets: Discord token, application ID, cipher token, optional helper bot tokens (`HELPER_TOKENS`), optional lyrics tokens (`GENIUS_TOKEN`, `MUSIXMATCH_TOKEN`) |
 | `settings.json` | Bot behaviour: prefix, embed colours, emojis, controller layout, queue and playlist limits, `health_alerts` |
 | `lavalink/application.yml` | Audio sources and YouTube client settings (built into the Lavalink image) |
 
@@ -98,6 +99,25 @@ Keep secrets in `.env` only. `settings.json` holds no secrets.
 Both config files are built into the images. To change one, download it next to `docker-compose.yml` and mount it
 (`./settings.json:/app/settings.json:ro` on `spindle`, or `./application.yml:/opt/Lavalink/application.yml:ro` on `lavalink`).
 The [beginner guide](GETTING_STARTED.md#changing-bot-settings) shows how.
+
+### Helper bots
+
+Discord lets one bot account be in only one voice channel per server. To play in two channels at once, Spindle needs a second bot account.
+Helpers are extra accounts that run in the same container and use the same Lavalink and database. They have no commands of their own.
+When someone uses `/play` in a voice channel while the main bot is busy in another channel of that server, a free helper joins them instead. The main bot answers the command and posts the controller.
+After that, commands and buttons go to the bot in that person's voice channel.
+
+1. Create another application in the [Developer Portal](https://discord.com/developers/applications) and copy its bot token (steps 1 to 3 above; it doesn't need Message Content Intent).
+2. Invite it to the same server. It only needs to join and speak:
+   ```
+   https://discord.com/oauth2/authorize?client_id=HELPER_APP_ID&scope=bot&permissions=281474979857408
+   ```
+3. Add the token to `.env`, comma-separated for more than one helper, then run `docker compose up -d`:
+   ```
+   HELPER_TOKENS=helper-token-1,helper-token-2
+   ```
+
+The logs show a `Logging As` line for each helper. Known limits: helper players are not restored after a restart, and the dashboard (IPC) only sees the main bot.
 
 ## Services
 

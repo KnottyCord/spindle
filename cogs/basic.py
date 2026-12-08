@@ -125,7 +125,7 @@ class Basic(commands.Cog):
         if isinstance(ctx, discord.Interaction) and not ctx.interaction.response.is_done():
             await ctx.defer()
             
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             player = await voicelink.connect_channel(ctx)
 
@@ -174,7 +174,7 @@ class Basic(commands.Cog):
         if not query:
             return await send_localized_message(interaction, "player.errors.noPlaySource", ephemeral=True)
 
-        player: voicelink.Player = interaction.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(interaction)
         if not player:
             player = await voicelink.connect_channel(interaction)
 
@@ -222,7 +222,7 @@ class Basic(commands.Cog):
         if isinstance(ctx, discord.Interaction) and not ctx.interaction.response.is_done():
             await ctx.defer()
             
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             player = await voicelink.connect_channel(ctx)
 
@@ -268,7 +268,7 @@ class Basic(commands.Cog):
         if isinstance(ctx, discord.Interaction) and not ctx.interaction.response.is_done():
             await ctx.defer()
         
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             player = await voicelink.connect_channel(ctx)
 
@@ -312,7 +312,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def forceplay(self, ctx: commands.Context, *, query: str, start: str = "0", end: str = "0"):
         "Enforce playback using the given URL or query."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             player = await voicelink.connect_channel(ctx)
 
@@ -351,7 +351,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def pause(self, ctx: commands.Context):
         "Pause the music."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -373,7 +373,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def resume(self, ctx: commands.Context):
         "Resume the music."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -396,7 +396,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def skip(self, ctx: commands.Context, index: int = 0):
         "Skips to the next song or skips to the specified song."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -430,7 +430,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def back(self, ctx: commands.Context, index: int = 1):
         "Skips back to the previous song or skips to the specified previous song."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -461,7 +461,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def seek(self, ctx: commands.Context, position: str):
         "Change the player position."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -486,7 +486,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def queue(self, ctx: commands.Context):
         "Display the players queue songs in your queue."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -502,7 +502,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def export(self, ctx: commands.Context):
         "Exports the entire queue to a text file"
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
         
@@ -539,7 +539,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def _import(self, ctx: commands.Context, attachment: discord.Attachment):
         "Imports the text file and adds the track to the current queue."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             player = await voicelink.connect_channel(ctx)
 
@@ -569,7 +569,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def history(self, ctx: commands.Context):
         "Display the players queue songs in your history queue."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -586,7 +586,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def leave(self, ctx: commands.Context):
         "Disconnects the bot from your voice channel and chears the queue."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -607,7 +607,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def nowplaying(self, ctx: commands.Context):
         "Shows details of the current track."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -625,7 +625,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def loop(self, ctx: commands.Context, mode: str):
         "Changes Loop mode."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -644,7 +644,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def clear(self, ctx: commands.Context, queue: str = "queue"):
         "Remove all the tracks in your queue or history queue."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -663,7 +663,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def remove(self, ctx: commands.Context, position1: int, position2: int = None, member: discord.Member = None):
         "Removes specified track or a range of tracks from the queue."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -678,7 +678,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def forward(self, ctx: commands.Context, position: str = "10"):
         "Forwards by a certain amount of time in the current track. The default is 10 seconds."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -699,7 +699,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def rewind(self, ctx: commands.Context, position: str = "10"):
         "Rewind by a certain amount of time in the current track. The default is 10 seconds."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -719,7 +719,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def replay(self, ctx: commands.Context):
         "Reset the progress of the current song."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -736,7 +736,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def shuffle(self, ctx: commands.Context):
         "Randomizes the tracks in the queue."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -759,7 +759,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def swap(self, ctx: commands.Context, position1: int, position2: int):
         "Swaps the specified song to the specified song."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -777,7 +777,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def move(self, ctx: commands.Context, target: int, to: int):
         "Moves the specified song to the specified position."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
         
@@ -792,7 +792,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def lyrics(self, ctx: commands.Context, *, title: str = "", artist: str = ""):
         "Displays lyrics for the playing track."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not title:
             if not player or not player.is_playing:
                 return await send_localized_message(ctx, "player.errors.noTrackPlaying", ephemeral=True)
@@ -815,7 +815,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def swapdj(self, ctx: commands.Context, member: discord.Member):
         "Transfer dj to another."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -838,7 +838,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def autoplay(self, ctx: commands.Context):
         "Toggles autoplay mode, it will automatically queue the best songs to play."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             return await send_localized_message(ctx, "player.errors.noPlayer", ephemeral=True)
 
@@ -870,7 +870,7 @@ class Basic(commands.Cog):
     @commands.dynamic_cooldown(cooldown_check, commands.BucketType.guild)
     async def ping(self, ctx: commands.Context):
         "Test if the bot is alive, and see the delay between your commands and my response."
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
 
         value = await LangHandler.get_lang(ctx.guild.id, "ping.title1", "ping.field1", "ping.title2", "ping.field2")
         

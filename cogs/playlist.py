@@ -307,7 +307,7 @@ class Playlists(commands.Cog, name="playlist"):
         if result['position'] > max_p:
             return await send_localized_message(ctx, 'playlist.errors.noAccess', ephemeral=True)
 
-        player: voicelink.Player = ctx.guild.voice_client
+        player: voicelink.Player = voicelink.get_player(ctx)
         if not player:
             player = await voicelink.connect_channel(ctx)
 

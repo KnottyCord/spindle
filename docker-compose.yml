@@ -10,6 +10,7 @@ services:
     environment:
       TOKEN: ${TOKEN:?set TOKEN}
       CLIENT_ID: ${CLIENT_ID:?set CLIENT_ID}
+      HELPER_TOKENS: ${HELPER_TOKENS:-}
       MONGODB_URL: mongodb://mongo:27017
       MONGODB_NAME: spindle
       GENIUS_TOKEN: ${GENIUS_TOKEN:-}

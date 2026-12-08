@@ -518,9 +518,10 @@ class NodePool:
         raise ValueError(f"Unsupported NodeAlgorithm: {algorithm!r}")
 
     @classmethod
-    def get_node(cls, *, identifier: str = None) -> Node:
-        """Fetches the least-loaded connected node, optionally by identifier."""
-        candidates = [n for n in cls._nodes.values() if n.is_connected]
+    def get_node(cls, *, identifier: str = None, bot: Client = None) -> Node:
+        """Fetches the least-loaded connected node, optionally by identifier or by bot.
+        Players must pass their bot: a node carries one bot's voice sessions (see HELPER_TOKENS)."""
+        candidates = [n for n in cls._nodes.values() if n.is_connected and (bot is None or n.bot is bot)]
         if identifier:
             candidates = [n for n in candidates if n._identifier == identifier]
         if not candidates:
