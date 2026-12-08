@@ -94,7 +94,9 @@ async def connect_channel(ctx: Union[commands.Context, Interaction], channel: Vo
     except:
         raise VoicelinkException(texts[0])
 
+    settings = await MongoDBHandler.get_settings(channel.guild.id)
     # Join with the first bot account that is free in this server (the main bot if none is).
+    # No awaits from here to channel.connect, so two /plays at once can't pick the same bot.
     guilds = _guilds(channel.guild.id)
     if any(g.voice_client and g.voice_client.channel and g.voice_client.channel.id == channel.id for _, g in guilds):
         raise errors.ClientException("Already connected to this voice channel.")
@@ -110,7 +112,6 @@ async def connect_channel(ctx: Union[commands.Context, Interaction], channel: Vo
     if is_full and not can_bypass:
         raise VoicelinkException(texts[1])
 
-    settings = await MongoDBHandler.get_settings(channel.guild.id)
     player: Player = await channel.connect(cls=Player(bot, channel, ctx, settings))
 
     if player.volume != 100:
