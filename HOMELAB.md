@@ -22,7 +22,7 @@ Only outbound traffic; no ports are published.
 - The bot uses `reconnect_strategy: Always`, so it reconnects whenever Lavalink restarts.
   Every container has `restart: unless-stopped`.
 
-## 1. Docker VM on Node 2
+## 1. Docker VM on a Proxmox node
 Use a VM, not an LXC: Docker and MongoDB behave better there.
 
 1. Create an Ubuntu 26.04 LTS VM (cloud image): 4 vCPU, 8 GB RAM, 64 GB disk, *Start at boot* on.
