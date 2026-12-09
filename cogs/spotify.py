@@ -15,6 +15,7 @@ import queue
 import shutil
 import socket
 import threading
+import time
 
 import aiohttp
 import discord
@@ -92,6 +93,8 @@ class Device:
         self.vc: discord.VoiceClient | None = None
         self.active = False  # picked in the user's Spotify app
         self.told_busy = False  # already DMed that the bot can't join
+        self.refused: list[float] = []  # when Spotify last refused to unlock a song
+        self.told_refused_at = 0.0
         self.lock = asyncio.Lock()
         self.running = True
         self.task = asyncio.create_task(self._run())
@@ -141,6 +144,14 @@ class Device:
             text = line.decode(errors="replace").strip()
             if "level=info" not in text:
                 func.logger.warning(f"go-librespot ({self.user_id}): {text}")
+            if "Spotify refused the audio key" in text:
+                # Spotify no longer unlocks songs for this kind of device on most accounts
+                # (devgianlu/go-librespot#279), and go-librespot would skip through the whole playlist.
+                now = time.monotonic()
+                self.refused = [t for t in self.refused if now - t < 10] + [now]
+                if len(self.refused) >= 3:
+                    self.refused.clear()
+                    await self.on_event(self, "refused")
 
     async def _events(self):
         async with aiohttp.ClientSession() as s:
@@ -210,6 +221,24 @@ class Spotify(commands.Cog):
         elif kind == "inactive":
             device.active = device.told_busy = False
             await self.leave(device)
+        elif kind == "refused":
+            device.active = False
+            await self.leave(device, pause=True)
+            if time.monotonic() - device.told_refused_at > 3600:  # at most one DM an hour
+                device.told_refused_at = time.monotonic()
+                await self.tell_refused(device)
+
+    async def tell_refused(self, device: Device):
+        try:
+            user = self.bot.get_user(device.user_id) or await self.bot.fetch_user(device.user_id)
+            await user.send(
+                "Spotify won't let Spindle play your songs: it refused to unlock them, so I paused your Spotify "
+                "instead of skipping through your whole playlist.\n"
+                "This is Spotify's choice, not a bug: Spotify is phasing out speakers like Spindle and only lets "
+                "accounts that recently used one keep playing on them. Nothing can be changed on our side.\n"
+                "Spotify links still work with `/play`: the bot finds the songs on YouTube instead.")
+        except discord.HTTPException:
+            pass
 
     async def join(self, device: Device, replace_music: bool = False):
         """Join the voice channel the user is in, if any. Otherwise wait for them to join one."""

@@ -316,6 +316,7 @@ def truncate_string(text: str, length: int = 40) -> str:
     return text[:length - 3] + "..." if len(text) > length else text
 
 NOTICE_TTL = 90  # seconds before private (ephemeral) notices delete themselves
+REQUEST_REPLY_TTL = 10  # seconds bot replies stay in the song request channel
 
 async def dispatch_message(
     ctx: Union[commands.Context, discord.Interaction, TempCtx],
@@ -375,7 +376,7 @@ async def dispatch_message(
         
     if "delete_after" in send_func.__code__.co_varnames:
         if delete_after is discord.utils.MISSING and not ephemeral and settings and ctx.channel.id == settings.get("music_request_channel", {}).get("text_channel_id"):
-            delete_after = 10
+            delete_after = REQUEST_REPLY_TTL
         send_kwargs["delete_after"] = delete_after if delete_after is not discord.utils.MISSING else None
     
     if "ephemeral" in send_func.__code__.co_varnames:

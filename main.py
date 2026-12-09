@@ -33,7 +33,7 @@ import function as func
 from discord.ext import commands
 from logging.handlers import TimedRotatingFileHandler
 from voicelink import Config, LangHandler, MongoDBHandler, IPCClient, VoicelinkException, BOTS
-from voicelink.utils import dispatch_message, NOTICE_TTL
+from voicelink.utils import dispatch_message, NOTICE_TTL, REQUEST_REPLY_TTL
 
 class Translator(discord.app_commands.Translator):
     MISSING_TRANSLATOR: dict[str, list[str]] = {}
@@ -75,8 +75,16 @@ class Spindle(commands.Bot):
         self.ipc_client: IPCClient
 
     async def on_message(self, message: discord.Message, /) -> None:
-        # Ignore messages from bots or DMs, and let only the main bot answer
-        if self.is_helper or message.author.bot or not message.guild:
+        # Ignore DMs, and let only the main bot answer
+        if self.is_helper or not message.guild:
+            return False
+
+        if message.author.bot:
+            # Bot replies in the song request channel are tidied away, whichever way they were sent
+            # (slash-command follow-ups can't auto-delete on their own).
+            settings = await MongoDBHandler.get_settings(message.guild.id)
+            if settings and message.channel.id == settings.get("music_request_channel", {}).get("text_channel_id"):
+                asyncio.create_task(self.tidy_request_channel(message))
             return False
 
         # Check if the bot is directly mentioned
@@ -108,6 +116,20 @@ class Spindle(commands.Bot):
                     await message.delete()
 
         await self.process_commands(message)
+
+    async def tidy_request_channel(self, message: discord.Message) -> None:
+        """Delete a bot message in the song request channel after a moment, unless it's a player controller."""
+        await asyncio.sleep(REQUEST_REPLY_TTL)
+        settings = await MongoDBHandler.get_settings(message.guild.id)
+        keep = {settings.get("music_request_channel", {}).get("controller_msg_id")}
+        for b in BOTS:  # helpers post their own controllers there
+            if (g := b.get_guild(message.guild.id)) and (c := getattr(g.voice_client, "controller", None)):
+                keep.add(c.id)
+        if message.id not in keep and not message.pinned:
+            try:
+                await message.delete()
+            except discord.HTTPException:
+                pass  # already gone, or no Manage Messages
 
     async def setup_hook(self) -> None:
         if self.is_helper:
