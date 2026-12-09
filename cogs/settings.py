@@ -299,7 +299,8 @@ class Settings(commands.Cog, name="settings"):
                 return await send_localized_message(ctx, "permissions.noCreatePermission")
 
         channel_perms = channel.permissions_for(ctx.me)
-        if not channel_perms.text() and not channel_perms.manage_messages:
+        # The bot must post the player there and delete what people type
+        if not (channel_perms.send_messages and channel_perms.manage_messages):
             return await send_localized_message(ctx, "permissions.noCreatePermission")
         
         settings = await MongoDBHandler.get_settings(ctx.guild.id)
@@ -387,6 +388,15 @@ class Settings(commands.Cog, name="settings"):
                 )
 
         await interaction.response.send_message(embed=embed, view=DebugView(self.bot), ephemeral=True)
+
+    @commands.Cog.listener()
+    async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
+        """Forget the song request channel when it's deleted, so it can be set up again."""
+        if getattr(self.bot, "is_helper", False):
+            return
+        settings = await MongoDBHandler.get_settings(channel.guild.id)
+        if settings.get("music_request_channel", {}).get("text_channel_id") == channel.id:
+            await MongoDBHandler.update_settings(channel.guild.id, {"$unset": {"music_request_channel": ""}})
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(Settings(bot))
