@@ -212,6 +212,13 @@ is already playing in another channel, a free helper joins your channel instead.
 
 People in the helper's channel can use the same commands as usual (`/skip`, `/queue`, ...); Spindle sends them to the bot in their channel.
 
+### A channel where you just type song names
+Pick a text channel (for example `#music`) and type `/settings setupchannel channel:#music`.
+Leave out `channel:` and the bot makes a new one called `spindle-song-requests`.
+In that channel, anyone can type a song name or paste a link (no `/play` needed) and it gets queued.
+The channel stays clean: what people type disappears right away, and the bot's replies after 10 seconds.
+The bot needs **Manage Messages** in that channel. Deleted the channel? Just run the command again.
+
 ### Spotify as a device (experimental)
 Spindle can show up as a speaker in your Spotify app, so you can play your own Spotify into a voice channel.
 It's **off by default**: it needs **Spotify Premium**, and streaming Spotify to other people is against Spotify's terms,
